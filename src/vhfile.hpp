@@ -1,13 +1,13 @@
 /* ======================================================================================
  * Library       : vhlibfsys
  * Description   : A small C++17 filesystem helper library with 64-bit binary file I/O.
- * Revision      : 0.1.3
+ * Revision      : 0.1.4
  * Source        : https://github.com/vigatron/vhlibfsys
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/vhfile.hpp
  * Content size  : 5677
- * Date / Time   : 22-11-2026 19:02:24
+ * Date / Time   : 05-12-2026 18:08:03
  * MD5           : 93c6871dff4b8d38db24a579d31ce734
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
@@ -176,9 +176,9 @@ private:
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : vhlibfsys
  * File             : src/vhfile.hpp
- * Revision         : 0.1.3
+ * Revision         : 0.1.4
  * Content size     : 5677
- * Date / Time      : 22-11-2026 19:02:24
+ * Date / Time      : 05-12-2026 18:08:03
  * MD5              : 93c6871dff4b8d38db24a579d31ce734
  * Copyright        : © 2026 Viktor Glebov
  * ====================================================================== */

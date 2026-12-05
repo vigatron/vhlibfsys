@@ -9,7 +9,7 @@
 | Property | Value |
 |---|---|
 | **Library** | `vhlibfsys` |
-| **Revision** | `0.1.3` |
+| **Revision** | `0.1.4` |
 | **Language** | C++17 |
 | **Author** | Viktor Glebov / V01G04A81 |
 | **License** | MIT |
@@ -57,7 +57,7 @@
 The library contains two classes:
 
 - **`VHFile`** — a move-only RAII wrapper around a C `FILE *` handle. It always opens files in binary mode, supports files larger than 2 GiB, reads and writes exact byte counts, and does not change the stream position when querying the file size.
-- **`VHFSYS`** — a stateless collection of static helpers for checking files and directories, creating nested directories, reading a whole file into a `std::vector<std::uint8_t>`, writing a vector to a file, and extracting the filename component from a path.
+- **`VHFSYS`** — a stateless collection of static helpers for checking files and directories, creating nested directories, reading a whole file into a `std::vector<std::uint8_t>`, writing a vector to a file, and extracting the filename and extension from a path.
 
 Both classes are declared in the global namespace. Include `vhfile.hpp` for `VHFile` and `vhfsys.hpp` for `VHFSYS`.
 
@@ -74,7 +74,7 @@ Both classes are declared in the global namespace. Include `vhfile.hpp` for `VHF
 - **Exact file size without moving the position** — `filesize()` uses `fstat` / `_fstat64`, not `seek` to the end.
 - **Portable 64-bit seek** — `fseeko` / `ftello` on Linux, `_fseeki64` / `_ftelli64` on Windows.
 - **Predictable boolean contract** — every fallible `VHFile` operation returns `true` on success and `false` on failure.
-- **Filesystem helpers** — existence checks, recursive directory creation, whole-file vector I/O, and filename extraction in `VHFSYS`.
+- **Filesystem helpers** — existence checks, recursive directory creation, whole-file vector I/O, and filename/extension extraction in `VHFSYS`.
 - **No global state** — the library is safe to use from independent objects; no configuration or singleton is required.
 - **Small footprint** — only the C++17 standard library is needed. The library has no external dependencies; `VHFSYS` defines its own `VHFSYS::verr` type alias.
  
@@ -840,6 +840,7 @@ public:
                                   const std::vector<std::uint8_t> &data) noexcept;
 
     static std::string ExtractFilename(const std::string &fullPathFileName) noexcept;
+    static std::string ExtractFileExt(const std::string &filename) noexcept;
 };
 ```
 
@@ -1081,6 +1082,48 @@ std::string name = VHFSYS::ExtractFilename("output/models/model.gguf");
 
 ---
 
+<a id="vhfsys-extractfileext"></a>
+#### `static std::string ExtractFileExt(const std::string &filename) noexcept`
+
+Returns the extension of the final path component, without the leading dot.
+
+**Parameters:**
+- `filename` — file name, or full or relative path.
+
+**Returns:**
+- The substring after the last `.` in the final path component, without the dot.
+- An empty string if there is no dot, the only dot is the first character
+  (`.bashrc`), the only dot is the last character (`file.`), the input is empty,
+  or the path ends with a separator.
+
+**Notes:**
+- Both forward slashes and backslashes are recognised as separators on every platform,
+  so a dot in a Windows directory name is not mistaken for an extension.
+- Only the **last** extension is returned: `"archive.tar.gz"` → `"gz"`.
+- A leading dot marks a hidden file, not an extension: `".bashrc"` → `""`.
+- The extension case is preserved.
+- This is a string operation; it does not resolve `.` / `..` or verify that the path exists.
+
+| Input | Result |
+|---|---|
+| `"model.gguf"` | `"gguf"` |
+| `"/home/user/file.bin"` | `"bin"` |
+| `"C:\\data\\model.gguf"` | `"gguf"` |
+| `"C:\\dir.old\\file"` | `""` |
+| `"archive.tar.gz"` | `"gz"` |
+| `".bashrc"` | `""` |
+| `"file."` | `""` |
+| `"noext"` | `""` |
+| `"/home/user/"` | `""` |
+| `""` | `""` |
+
+```cpp
+std::string ext = VHFSYS::ExtractFileExt("output/models/model.gguf");
+// ext == "gguf"
+```
+
+---
+
 ### Return codes
 
 `VHFSYS` defines its own `verr` type alias inside the class and exports the public helpers `vok` and `verror`:
@@ -1112,6 +1155,7 @@ if (VHFSYS::CreateNestedDir("output/2026/data") != VHFSYS::vok)
 | `ReadVectorFromFile` | non-empty vector (or empty for an empty file) | empty vector |
 | `WriteVectorToFile` | `0` | `1`, `2`, or `3` |
 | `ExtractFilename` | filename string | empty string |
+| `ExtractFileExt` | extension string without the dot | empty string |
 
 ---
 
@@ -1302,6 +1346,7 @@ cd build && ctest --output-on-failure -C Release
 | `ReadVectorFromFile` | Empty vector; `noexcept`, allocation errors are caught and produce an empty vector. |
 | `WriteVectorToFile` | `1`, `2`, or `3`; `noexcept`, write/flush/close errors are converted to codes. |
 | `ExtractFilename` | Empty string for empty input or a trailing separator; `noexcept`. |
+| `ExtractFileExt` | Empty string for a name without an extension (including `.bashrc` and `file.`); `noexcept`. |
 
 ---
 
@@ -1338,6 +1383,7 @@ Possible future additions:
 
 | Version | Changes |
 |---|---|
+| **0.1.4** | Added `VHFSYS::ExtractFileExt` (extension without the leading dot, both `/` and `\` treated as separators on every platform); documented the new helper and extended the unit tests. |
 | **0.1.3** | Completed the Windows `VHFile` implementation without a common `vhfile.cpp`; made `VHFile` and `VHFSYS` APIs `noexcept` and exception-safe; switched `VHFSYS` filesystem helpers to `std::error_code`; `WriteVectorToFile` now checks `flush()` / `close()`; documented `RemoveNestedDir`; added Windows CI. |
 | **0.1.2** | Platform-specific implementation split (Windows/Linux). Full Doxygen documentation added for all class methods. Unit tests added in `tests/` with separate `tests/CMakeLists.txt`, integrated via `enable_testing()`/`ctest`, configurable with `MYLIB_BUILD_TESTS`. |
 | **0.1.1** | Removed external dependencies. `VHFSYS` defined its own nested `verr` alias (`std::uint32_t`); `vok`/`verror` were internal helpers in `vhfsys.cpp`; `vhfsys.hpp` included `<string>` and `<vector>` directly; standalone builds worked with the C++17 standard library only. |
@@ -1365,6 +1411,6 @@ The software is provided “AS IS”, without warranty of any kind, express or i
 
 ---
 
-**vhlibfsys** · Revision **0.1.3** · C++17 · MIT
+**vhlibfsys** · Revision **0.1.4** · C++17 · MIT
 
 (С) 2026 Viktor Glebov / V01G04A81
