@@ -23,6 +23,7 @@ static_assert(noexcept(VHFSYS::ReadVectorFromFile(std::declval<const std::string
 static_assert(noexcept(VHFSYS::WriteVectorToFile(std::declval<const std::string &>(),
                                                  std::declval<const std::vector<std::uint8_t> &>())), "WriteVectorToFile must be noexcept");
 static_assert(noexcept(VHFSYS::ExtractFilename(std::declval<const std::string &>())), "ExtractFilename must be noexcept");
+static_assert(noexcept(VHFSYS::ExtractFileExt(std::declval<const std::string &>())), "ExtractFileExt must be noexcept");
 static_assert(noexcept(VHFSYS::verror(0)), "verror must be noexcept");
 static_assert(VHFSYS::vok == 0, "vok must be 0");
 
@@ -230,6 +231,39 @@ static void test_extractfilename()
     TEST_ASSERT(VHFSYS::ExtractFilename("a/b\\c.txt") == "c.txt");
 }
 
+static void test_extractfileext()
+{
+    // Plain names and paths.
+    TEST_ASSERT(VHFSYS::ExtractFileExt("model.gguf") == "gguf");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("/home/user/file.bin") == "bin");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("C:\\data\\model.gguf") == "gguf");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("a/b\\c.txt") == "txt");
+
+    // Backslash is a separator on every platform, so a dot in a directory name
+    // must not leak into the extension.
+    TEST_ASSERT(VHFSYS::ExtractFileExt("C:\\dir.old\\file") == "");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("C:\\dir.old\\file.txt") == "txt");
+
+    // Only the last extension is returned.
+    TEST_ASSERT(VHFSYS::ExtractFileExt("archive.tar.gz") == "gz");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("a..b") == "b");
+
+    // No extension / edge cases.
+    TEST_ASSERT(VHFSYS::ExtractFileExt("noext") == "");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("") == "");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("/home/user/") == "");
+    TEST_ASSERT(VHFSYS::ExtractFileExt(".") == "");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("..") == "");
+
+    // A leading dot is not an extension; a trailing dot yields nothing.
+    TEST_ASSERT(VHFSYS::ExtractFileExt(".bashrc") == "");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("/home/user/.gitignore") == "");
+    TEST_ASSERT(VHFSYS::ExtractFileExt("file.") == "");
+
+    // Case is preserved.
+    TEST_ASSERT(VHFSYS::ExtractFileExt("UPPER.TXT") == "TXT");
+}
+
 int main()
 {
     test_fileexist_direxist();
@@ -238,6 +272,7 @@ int main()
     test_writevector_errors();
     test_readvector_writevector();
     test_extractfilename();
+    test_extractfileext();
 
     if (g_failures == 0)
     {

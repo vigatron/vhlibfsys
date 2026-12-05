@@ -1,14 +1,14 @@
 /* ======================================================================================
  * Library       : vhlibfsys
  * Description   : A small C++17 filesystem helper library with 64-bit binary file I/O.
- * Revision      : 0.1.3
+ * Revision      : 0.1.4
  * Source        : https://github.com/vigatron/vhlibfsys
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/vhfsys.hpp
- * Content size  : 3721
- * Date / Time   : 22-11-2026 19:02:24
- * MD5           : a04923a52e8bd2a17c9f3f23c66f4b2a
+ * Content size  : 4770
+ * Date / Time   : 05-12-2026 18:08:03
+ * MD5           : aba2dca2c74a61290f5b68a5451366d6
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -111,13 +111,29 @@ public:
      * @return Filename component, or empty string if ends with separator or input empty.
      */
     static std::string ExtractFilename(const std::string &fullPathFileName) noexcept;
+
+    /**
+     * @brief Extracts the extension from a file name or path.
+     * @details The extension is the part after the last dot in the final path component,
+     *          returned without the leading dot. Both forward slashes '/' and backslashes
+     *          '\\' are treated as separators on every platform, matching ExtractFilename().
+     *          The extension case is preserved and no filesystem access is performed.
+     *          A leading dot does not denote an extension (".bashrc" -> ""), a trailing dot
+     *          yields an empty result ("file." -> ""), and only the last extension is
+     *          returned ("archive.tar.gz" -> "gz").
+     * @param filename File name or full/relative path to process.
+     * @return Extension without the leading dot, or an empty string if the name has no
+     *         extension, the input is empty, or the path ends with a separator.
+     * @note The path is not checked against the filesystem.
+     */
+    static std::string ExtractFileExt(const std::string &filename) noexcept;
 };
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : vhlibfsys
  * File             : src/vhfsys.hpp
- * Revision         : 0.1.3
- * Content size     : 3721
- * Date / Time      : 22-11-2026 19:02:24
- * MD5              : a04923a52e8bd2a17c9f3f23c66f4b2a
+ * Revision         : 0.1.4
+ * Content size     : 4770
+ * Date / Time      : 05-12-2026 18:08:03
+ * MD5              : aba2dca2c74a61290f5b68a5451366d6
  * Copyright        : © 2026 Viktor Glebov
  * ====================================================================== */
